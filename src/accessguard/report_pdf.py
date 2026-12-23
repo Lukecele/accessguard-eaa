@@ -7,7 +7,7 @@ import html
 import io
 import time
 
-import fitz  # pymupdf
+import pymupdf as fitz
 
 from .models import AuditReport, t
 

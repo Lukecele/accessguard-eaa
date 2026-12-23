@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-import fitz  # pymupdf
+import pymupdf as fitz
 
 from .models import AuditIssue, AuditReport, build_report, normalize_lang, t
 

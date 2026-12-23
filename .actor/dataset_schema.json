@@ -1,0 +1,81 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "target": {
+        "type": "string",
+        "description": "Audited URL or PDF filename."
+      },
+      "target_type": {
+        "type": "string",
+        "enum": ["url", "pdf"],
+        "description": "Whether the audited resource is a webpage URL or PDF document."
+      },
+      "lang": {
+        "type": "string",
+        "enum": ["en", "it"],
+        "description": "Language of the audit findings."
+      },
+      "score": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Deterministic 0-100 EAA/WCAG compliance score."
+      },
+      "status": {
+        "type": "string",
+        "enum": ["pass", "warning", "fail", "error"],
+        "description": "Overall compliance status."
+      },
+      "summary": {
+        "type": "string",
+        "description": "Executive summary of findings."
+      },
+      "counts": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer" },
+          "critical": { "type": "integer" },
+          "serious": { "type": "integer" },
+          "moderate": { "type": "integer" },
+          "minor": { "type": "integer" }
+        }
+      },
+      "issues": {
+        "type": "array",
+        "description": "Prioritized list of accessibility issues with WCAG/EAA references and remediation steps.",
+        "items": { "type": "object" }
+      },
+      "metadata": {
+        "type": "object",
+        "description": "Extracted page or PDF metadata."
+      },
+      "brand_name": {
+        "type": ["string", "null"],
+        "description": "Optional white-label agency brand name."
+      }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Accessibility Audit Overview",
+      "description": "Compliance score, status, issue counts, and summary for each audited URL or PDF.",
+      "transformation": {
+        "fields": ["target", "target_type", "score", "status", "counts", "summary"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "target": { "label": "Target URL / PDF", "format": "text" },
+          "target_type": { "label": "Type", "format": "text" },
+          "score": { "label": "Score (0-100)", "format": "number" },
+          "status": { "label": "Status", "format": "text" },
+          "counts": { "label": "Issue Counts", "format": "object" },
+          "summary": { "label": "Summary", "format": "text" }
+        }
+      }
+    }
+  }
+}

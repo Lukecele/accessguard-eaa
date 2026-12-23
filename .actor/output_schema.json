@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "AccessGuard EAA & WCAG Audit Output",
+  "description": "Structured accessibility audit reports for every audited website URL or PDF document.",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Audit Results Dataset",
+      "description": "Dataset containing one compliance report per audited URL or PDF (score, status, counts, issues, remediation steps, metadata).",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
