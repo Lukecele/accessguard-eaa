@@ -1,0 +1,28 @@
+{
+  "title": "AccessGuard EAA & WCAG Auditor Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "urls": {
+      "title": "URLs to audit (websites or direct PDF links)",
+      "type": "array",
+      "description": "List of public HTTP/HTTPS webpage or PDF URLs (up to 50 per run).",
+      "editor": "stringList",
+      "prefill": ["https://example.com"]
+    },
+    "lang": {
+      "title": "Report language",
+      "type": "string",
+      "enum": ["en", "it"],
+      "default": "en",
+      "description": "Language for issue titles, descriptions, and remediation instructions."
+    },
+    "brandName": {
+      "title": "White-label agency brand name (optional)",
+      "type": "string",
+      "description": "Optional brand label included in exported report payloads.",
+      "editor": "textfield"
+    }
+  },
+  "required": ["urls"]
+}
