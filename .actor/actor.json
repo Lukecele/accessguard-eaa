@@ -1,7 +1,7 @@
 {
   "actorSpecification": 1,
   "name": "accessguard-eaa-auditor",
-  "title": "AccessGuard — EAA & WCAG 2.1 AA Accessibility Auditor (URL & PDF)",
+  "title": "AccessGuard — EAA & WCAG 2.1 Website & PDF Accessibility",
   "description": "Audit websites and PDF documents against European Accessibility Act (EAA) & WCAG 2.1 AA criteria (EN/IT). Returns compliance score, prioritized issues, and remediation steps.",
   "version": "0.1",
   "buildTag": "latest",
