@@ -1,6 +1,11 @@
 # 🛡️ AccessGuard (`accessguard-eaa`)
 
+[![Run on Apify](https://img.shields.io/badge/Apify_Store-Run_Live_Audit-00a67e?logo=apify&logoColor=white)](https://apify.com/accessguard-eaa/accessguard-eaa)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 **Deterministic European Accessibility Act (EAA) & WCAG 2.1 AA Accessibility Auditor for Websites and PDFs (EN / IT).**
+
+> ☁️ **Run in the cloud with zero setup:** **[AccessGuard on Apify Store](https://apify.com/accessguard-eaa/accessguard-eaa)** — live examples: **[Audit Website (EN)](https://apify.com/accessguard-eaa/accessguard-eaa/examples/audit-website-en)** · **[Audit Website (IT)](https://apify.com/accessguard-eaa/accessguard-eaa/examples/audit-website-it)**
 
 One lightweight Python core powering **4 monetization channels**:
 1. **Apify Store Actor** (`.actor/actor.json`, `Dockerfile`, `accessguard.apify_main`) — pay-per-use on the Apify marketplace, zero cold outreach.
@@ -48,11 +53,9 @@ accessguard pdf document.pdf --lang en --json
 uvicorn accessguard.api:app --reload --port 8001
 ```
 
-## Deploy to Apify Store
+## Live on Apify Store
 
-1. Create a free account at [apify.com](https://apify.com) and run `apify login`.
-2. From `/home/luca/accessguard`, run `apify push`.
-3. Enable **Pay-per-event** pricing in the Apify Console (e.g. `$0.05–$0.15 / audited URL or PDF`).
+Use it directly without installing anything at **[apify.com/accessguard-eaa/accessguard-eaa](https://apify.com/accessguard-eaa/accessguard-eaa)** (pay-per-event pricing from `$0.05–$0.10 / audited URL or PDF`), or run `apify push` to deploy your own fork.
 
 ## Author
 
