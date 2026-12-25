@@ -100,9 +100,31 @@ def test_scan_html_clean_page_passes() -> None:
 
 
 def test_ssrf_protection_blocks_private_and_local_targets() -> None:
-    for bad in ("http://localhost:8000", "http://127.0.0.1/secret", "http://169.254.169.254/latest/meta-data", "file:///etc/passwd"):
+    for bad in ("http://localhost:8000", "http://127.0.0.1/secret", "http://0.0.0.0/", "http://169.254.169.254/latest/meta-data", "file:///etc/passwd"):
         with pytest.raises(ValueError):
             validate_public_url(bad)
+
+
+def test_button_with_accessible_img_or_svg_not_flagged_empty() -> None:
+    html = """
+    <!doctype html>
+    <html lang="en">
+      <head><title>Real Page Title</title></head>
+      <body>
+        <main>
+          <h1>Icons Test</h1>
+          <button><img src="menu.png" alt="Open menu"></button>
+          <button><svg aria-label="Close modal"><path d="M0 0"/></svg></button>
+          <button><svg><title>Search</title><circle r="5"/></svg></button>
+          <a href="/accessibility">Accessibility Statement</a>
+        </main>
+      </body>
+    </html>
+    """
+    rep = scan_html(html, target="https://icons.example", lang="en")
+    codes = {i.code for i in rep.issues}
+    assert "BUTTON_EMPTY" not in codes
+    assert rep.metadata["title"] == "Real Page Title"
 
 
 def test_scan_pdf_flags_untagged_missing_meta_and_scanned_pages() -> None:

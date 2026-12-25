@@ -16,7 +16,8 @@ The **European Accessibility Act (EAA, Directive EU 2019/882)** applies to e-com
 AccessGuard audits **both websites (HTML) and PDF documents** in one fast, deterministic run and returns:
 - A **0–100 compliance score** and **severity breakdown** (`critical`, `serious`, `moderate`, `minor`).
 - **Prioritized issues** mapped to exact WCAG 2.1 AA / EN 301 549 criteria with code-level remediation steps.
-- **English (`en`) or Italian (`it`) reports** plus **white-label agency metadata** (`agencyName`) for client deliverables.
+- **English (`en`) or Italian (`it`) reports** (`lang`) plus **white-label agency metadata** (`brandName`) for client deliverables.
+- **Fair Pay-per-Event billing:** URLs that fail to load, return HTTP errors, or exceed size limits are logged in the Key-Value Store (`ERRORS`) and **are not pushed to the dataset or charged**.
 - **Built-in SSRF protection** blocking localhost, private, and link-local IPs across every redirect hop.
 
 ---
@@ -52,26 +53,41 @@ Each audited URL or PDF returns one structured dataset row:
 {
   "target": "https://example.com",
   "target_type": "url",
-  "language": "en",
-  "agency_name": "Acme Digital Studio",
-  "score": 82,
-  "status": "PARTIAL",
-  "summary": {
+  "lang": "en",
+  "score": 94,
+  "status": "pass",
+  "summary": "Found 1 accessibility issue type(s) (0 critical, 0 serious) — Compliance Score: 94/100.",
+  "counts": {
+    "total": 1,
     "critical": 0,
-    "serious": 1,
-    "moderate": 2,
-    "minor": 0,
-    "total_issues": 3
+    "serious": 0,
+    "moderate": 1,
+    "minor": 0
   },
   "issues": [
     {
-      "code": "ACCESSIBILITY_STATEMENT_MISSING",
+      "code": "EAA_MISSING_ACCESSIBILITY_STATEMENT",
       "severity": "moderate",
-      "wcag": "EAA Directive 2019/882",
-      "message": "No link to an Accessibility Statement found.",
-      "remediation": "Publish an Accessibility Statement page and link it in the site footer."
+      "wcag_ref": "EU EAA 2019/882 / EN 301 549",
+      "title": "No Accessibility Statement link detected",
+      "description": "Under the European Accessibility Act (EAA), covered sites should link visibly to an Accessibility Statement (typically in the footer).",
+      "fix": "Publish an Accessibility Statement page describing compliance status and feedback channel, and link it in your footer.",
+      "count": 1,
+      "samples": []
     }
-  ]
+  ],
+  "metadata": {
+    "title": "Example Domain",
+    "html_lang": "en",
+    "images_total": 0,
+    "headings_count": 1,
+    "form_controls_count": 0,
+    "has_main_landmark": true,
+    "has_skip_link": false,
+    "has_accessibility_statement": false,
+    "http_status": 200
+  },
+  "brand_name": "Acme Digital Studio"
 }
 ```
 
@@ -79,7 +95,7 @@ Each audited URL or PDF returns one structured dataset row:
 
 ## ⚙️ Common Use Cases
 
-- **Web Agencies & Freelancers** — Batch-audit client sites and downloadable PDF brochures before EAA compliance handoff, with white-label metadata (`agencyName`) in English or Italian.
+- **Web Agencies & Freelancers** — Batch-audit client sites and downloadable PDF brochures before EAA compliance handoff, with white-label metadata (`brandName`) in English or Italian.
 - **Compliance & QA Automation** — Schedule recurring WCAG/EAA checks via Apify API, webhooks, n8n, or Make and alert when score drops.
 - **Lead Generation & Pre-Sales Audits** — Generate fast, evidence-backed accessibility scorecards for prospective e-commerce or institutional clients.
 
@@ -113,7 +129,7 @@ uvicorn accessguard.api:app --reload --port 8001
 Yes — pass any mix of website URLs and direct `.pdf` links in `urls`, and AccessGuard detects the content type automatically.
 
 **Can I get remediation notes in Italian for AgID / EAA clients?**  
-Yes — set `"language": "it"` in the input to receive all issue descriptions and remediation steps in Italian.
+Yes — set `"lang": "it"` in the input to receive all issue descriptions and remediation steps in Italian.
 
 ---
 

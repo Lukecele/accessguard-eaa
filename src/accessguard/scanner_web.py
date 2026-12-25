@@ -13,6 +13,9 @@ import httpx
 
 from .models import AuditIssue, AuditReport, build_report, normalize_lang, t
 
+MAX_HTML_BYTES = 5 * 1024 * 1024   # 5 MB
+MAX_PDF_BYTES = 20 * 1024 * 1024   # 20 MB
+
 GENERIC_LINK_TEXTS = {
     "click here", "here", "read more", "more", "learn more", "link", "details", "info",
     "clicca qui", "qui", "leggi di più", "leggi tutto", "scopri di più", "altro", "dettagli", "vai",
@@ -99,7 +102,11 @@ class _A11yHTMLParser(HTMLParser):
         self.in_button = False
         self._button_attrs: dict[str, str] = {}
         self._button_text: list[str] = []
+        self._button_has_accessible_child = False
         self.empty_buttons: int = 0
+        self._svg_depth = 0
+        self._in_svg_title = False
+        self._svg_title_buf: list[str] = []
         self.iframes_missing_title: list[str] = []
         self.low_contrast_inline: list[str] = []
         self.all_text_parts: list[str] = []
@@ -113,10 +120,21 @@ class _A11yHTMLParser(HTMLParser):
         if tl in {"script", "style", "noscript"}:
             self._ignore_text_depth += 1
 
-        if tl == "html":
+        if tl == "svg":
+            self._svg_depth += 1
+            if ad.get("aria-label", "").strip() or ad.get("aria-labelledby", "").strip():
+                if self.in_button:
+                    self._button_has_accessible_child = True
+                if self.in_link:
+                    self._link_has_img_alt = True
+        elif tl == "html":
             self.html_lang = ad.get("lang", "").strip()
         elif tl == "title":
-            self.in_title = True
+            if self._svg_depth > 0:
+                self._in_svg_title = True
+                self._svg_title_buf = []
+            else:
+                self.in_title = True
         elif tl == "meta" and ad.get("name", "").lower() == "viewport":
             self.viewport_content = ad.get("content", "")
         elif tl == "main" or ad.get("role", "").lower() == "main":
@@ -126,8 +144,11 @@ class _A11yHTMLParser(HTMLParser):
             if "alt" not in ad:
                 src = ad.get("src", "(inline)")[:60]
                 self.images_missing_alt.append(src)
-            elif self.in_link and ad.get("alt", "").strip():
-                self._link_has_img_alt = True
+            elif ad.get("alt", "").strip():
+                if self.in_link:
+                    self._link_has_img_alt = True
+                if self.in_button:
+                    self._button_has_accessible_child = True
         elif tl in {"h1", "h2", "h3", "h4", "h5", "h6"}:
             self._heading_level = int(tl[1])
             self._heading_buf = []
@@ -162,6 +183,7 @@ class _A11yHTMLParser(HTMLParser):
             self.in_button = True
             self._button_attrs = ad
             self._button_text = []
+            self._button_has_accessible_child = False
         elif tl == "iframe":
             if not (ad.get("title", "").strip() or ad.get("aria-label", "").strip()):
                 self.iframes_missing_title.append(ad.get("src", "(iframe)")[:60])
@@ -182,8 +204,20 @@ class _A11yHTMLParser(HTMLParser):
         tl = tag.lower()
         if tl in {"script", "style", "noscript"} and self._ignore_text_depth > 0:
             self._ignore_text_depth -= 1
+        elif tl == "svg" and self._svg_depth > 0:
+            self._svg_depth -= 1
         elif tl == "title":
-            self.in_title = False
+            if self._in_svg_title:
+                svg_title = " ".join("".join(self._svg_title_buf).split())
+                if svg_title:
+                    if self.in_button:
+                        self._button_has_accessible_child = True
+                    if self.in_link:
+                        self._link_has_img_alt = True
+                self._in_svg_title = False
+                self._svg_title_buf = []
+            else:
+                self.in_title = False
         elif tl in {"h1", "h2", "h3", "h4", "h5", "h6"} and self._heading_level is not None:
             self.headings.append((self._heading_level, " ".join("".join(self._heading_buf).split())[:80]))
             self._heading_level = None
@@ -206,12 +240,15 @@ class _A11yHTMLParser(HTMLParser):
         elif tl == "button" and self.in_button:
             txt = " ".join("".join(self._button_text).split())
             aria = self._button_attrs.get("aria-label", "").strip()
+            aria_by = self._button_attrs.get("aria-labelledby", "").strip()
             title = self._button_attrs.get("title", "").strip()
-            if not (txt or aria or title):
+            if not (txt or aria or aria_by or title or self._button_has_accessible_child):
                 self.empty_buttons += 1
             self.in_button = False
 
     def handle_data(self, data: str) -> None:
+        if self._in_svg_title:
+            self._svg_title_buf.append(data)
         if self.in_title:
             self.title_parts.append(data)
         if self._heading_level is not None:
@@ -247,7 +284,15 @@ def validate_public_url(url: str) -> str:
             ip = ipaddress.ip_address(ip_str)
         except ValueError:
             continue
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+        if (
+            not ip.is_global
+            or ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
             raise ValueError(f"Refusing to scan non-public IP address for '{host}'.")
     return clean
 
@@ -660,32 +705,45 @@ def scan_url(
     brand_name: str | None = None,
     timeout: float = 12.0,
 ) -> AuditReport:
-    """Fetch a public HTTP/HTTPS URL safely (SSRF-protected per redirect hop) and run EAA/WCAG checks."""
+    """Fetch a public HTTP/HTTPS URL safely (SSRF-protected per redirect hop, bounded streaming) and run EAA/WCAG checks."""
     current_url = validate_public_url(url)
     with httpx.Client(
         timeout=timeout,
         follow_redirects=False,
         headers={"User-Agent": "AccessGuardEAA/0.1 (+https://lucacelebrano.me/)"},
     ) as client:
-        resp: httpx.Response | None = None
         for _ in range(6):
-            resp = client.get(current_url)
-            if resp.status_code in {301, 302, 303, 307, 308}:
-                loc = resp.headers.get("location")
-                if not loc:
-                    break
-                next_url = urljoin(str(resp.url), loc)
-                current_url = validate_public_url(next_url)
-                continue
-            break
-        assert resp is not None
-        resp.raise_for_status()
-        content_type = (resp.headers.get("content-type") or "").lower()
-        if "application/pdf" in content_type or str(resp.url).lower().endswith(".pdf"):
-            from .scanner_pdf import scan_pdf_bytes
+            with client.stream("GET", current_url) as resp:
+                if resp.status_code in {301, 302, 303, 307, 308}:
+                    loc = resp.headers.get("location")
+                    if not loc:
+                        resp.raise_for_status()
+                    current_url = validate_public_url(urljoin(str(resp.url), loc))
+                    continue
+                resp.raise_for_status()
+                final_url = str(resp.url)
+                content_type = (resp.headers.get("content-type") or "").lower()
+                is_pdf = ("application/pdf" in content_type) or urlparse(final_url).path.lower().endswith(".pdf")
+                max_bytes = MAX_PDF_BYTES if is_pdf else MAX_HTML_BYTES
+                cl_hdr = resp.headers.get("content-length")
+                if cl_hdr and cl_hdr.isdigit() and int(cl_hdr) > max_bytes:
+                    raise ValueError(f"Remote resource exceeds {max_bytes // (1024 * 1024)} MB size limit.")
+                chunks: list[bytes] = []
+                total = 0
+                for chunk in resp.iter_bytes():
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise ValueError(f"Remote resource exceeds {max_bytes // (1024 * 1024)} MB size limit.")
+                    chunks.append(chunk)
+                raw_bytes = b"".join(chunks)
+                if is_pdf:
+                    from .scanner_pdf import scan_pdf_bytes
 
-            return scan_pdf_bytes(resp.content, filename=str(resp.url), lang=lang, brand_name=brand_name)
-        report = scan_html(resp.text, target=str(resp.url), lang=lang, brand_name=brand_name)
-        report.metadata["http_status"] = resp.status_code
-        report.metadata["content_type"] = content_type
-        return report
+                    return scan_pdf_bytes(raw_bytes, filename=final_url, lang=lang, brand_name=brand_name)
+                encoding = resp.encoding or "utf-8"
+                html_text = raw_bytes.decode(encoding, errors="replace")
+                report = scan_html(html_text, target=final_url, lang=lang, brand_name=brand_name)
+                report.metadata["http_status"] = resp.status_code
+                report.metadata["content_type"] = content_type
+                return report
+        raise ValueError("Too many redirects (>6) while fetching URL.")

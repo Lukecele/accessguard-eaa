@@ -21,6 +21,7 @@ async def main() -> None:
             Actor.log.warning("No URLs provided in input['urls'].")
             return
 
+        errors: list[dict[str, str]] = []
         for raw_url in urls[:50]:
             try:
                 report = await asyncio.to_thread(
@@ -32,14 +33,11 @@ async def main() -> None:
                 await Actor.push_data(report.to_dict())
                 Actor.log.info(f"Audited {raw_url}: score={report.score}/100 ({len(report.issues)} issues)")
             except Exception as exc:
-                await Actor.push_data(
-                    {
-                        "target": str(raw_url),
-                        "status": "error",
-                        "error": str(exc),
-                    }
-                )
-                Actor.log.warning(f"Failed to audit {raw_url}: {exc}")
+                errors.append({"target": str(raw_url), "error": str(exc)})
+                Actor.log.warning(f"Skipped failed URL {raw_url} (not charged): {exc}")
+
+        if errors:
+            await Actor.set_value("ERRORS", errors)
 
 
 if __name__ == "__main__":
