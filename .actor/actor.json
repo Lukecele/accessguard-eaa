@@ -5,6 +5,8 @@
   "description": "Audit websites and PDF documents against European Accessibility Act (EAA) & WCAG 2.1 AA criteria (EN/IT). Returns compliance score, prioritized issues, and remediation steps.",
   "version": "0.1",
   "buildTag": "latest",
+  "minMemoryMbytes": 128,
+  "maxMemoryMbytes": 512,
   "dockerfile": "../Dockerfile",
   "input": "./input_schema.json",
   "output": "./output_schema.json",
