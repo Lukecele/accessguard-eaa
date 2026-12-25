@@ -8,7 +8,8 @@
       "type": "array",
       "description": "List of public HTTP/HTTPS webpage or PDF URLs (up to 50 per run).",
       "editor": "stringList",
-      "prefill": ["https://example.com"]
+      "prefill": ["https://example.com"],
+      "default": ["https://example.com"]
     },
     "lang": {
       "title": "Report language",
