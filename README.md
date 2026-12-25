@@ -133,8 +133,12 @@ Yes — set `"lang": "it"` in the input to receive all issue descriptions and re
 
 ---
 
-## 🔗 Links & Author
+## 🔗 Related Actors & Author
 
 - **Live on Apify Store:** [apify.com/accessguard-eaa/accessguard-eaa](https://apify.com/accessguard-eaa/accessguard-eaa)
 - **Live Examples:** [Audit Website (EN)](https://apify.com/accessguard-eaa/accessguard-eaa/examples/audit-website-en) · [Audit Website (IT)](https://apify.com/accessguard-eaa/accessguard-eaa/examples/audit-website-it)
-- **Author:** Luca Celebrano (`luca.celebrano1@gmail.com`) · MIT License
+- **Related Apify Actors by the Same Author:**
+  - **[GEO & AEO Audit — AI Search Readiness & `llms.txt` Checker](https://apify.com/accessguard-eaa/geo-aeo-llms-audit)** — Pair with AccessGuard to audit websites for ChatGPT, Perplexity & Claude crawlers, `/llms.txt`, and Schema.org.
+  - **[CiteGuard — Scientific Citation, DOI & Retraction Verifier](https://apify.com/accessguard-eaa/citeguard-apify)** — Verify DOIs, PMIDs, arXiv IDs, and BibTeX bibliographies against 5 registries.
+  - **[Paper Pulse — PubMed, bioRxiv & medRxiv Literature Scraper](https://apify.com/accessguard-eaa/paper-pulse-apify)** — Search biomedical literature with automated clinical metric extraction.
+- **Author:** [Luca Celebrano](https://lucacelebrano.me/) (`luca.celebrano1@gmail.com`) · MIT License
