@@ -1,0 +1,13 @@
+{
+  "actorKeyValueStoreSchemaVersion": 1,
+  "title": "AccessGuard Key-Value Store Schema",
+  "description": "Stores optional error diagnostics for unreachable or blocked URLs skipped from billable dataset output.",
+  "collections": {
+    "errors": {
+      "title": "Skipped URL Errors",
+      "description": "JSON list of failed or SSRF-blocked URLs that were not pushed to the dataset and never billed.",
+      "keyPrefix": "ERRORS",
+      "contentTypes": ["application/json"]
+    }
+  }
+}

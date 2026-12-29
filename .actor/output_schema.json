@@ -2,12 +2,19 @@
   "actorOutputSchemaVersion": 1,
   "title": "AccessGuard EAA & WCAG Audit Output",
   "description": "Structured accessibility audit reports for every audited website URL or PDF document.",
+  "type": "object",
   "properties": {
     "results": {
       "type": "string",
       "title": "Audit Results Dataset",
       "description": "Dataset containing one compliance report per audited URL or PDF (score, status, counts, issues, remediation steps, metadata).",
       "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "errors": {
+      "type": "string",
+      "title": "Skipped URL Errors",
+      "description": "Unreachable or invalid URLs skipped without charging Pay-per-Event fees (present only if any URL failed).",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/ERRORS"
     }
   }
 }
